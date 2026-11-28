@@ -142,7 +142,7 @@ class Plan(Base, owned.OwnedMixin):
     description = Column(String, nullable=True)
     url = Column(String, nullable=True)
     event_date = Column(DateTime, nullable=True)
-    location_id = Column(Integer, ForeignKey("locations.id"), nullable=True)
+    location_id = Column(Integer, ForeignKey("locations.id"), nullable=True, index=True)
     # True for plans created by a bulk import (the web-capture extension's
     # Instagram collection import, routers/instagram_import.py) rather than
     # added by hand on the plans page - lets the list filter one from the
