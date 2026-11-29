@@ -16,20 +16,22 @@
     <div id="page-message" class="page-message hidden"></div>
 
     <section class="section">
-      <h2>Add someone</h2>
-      <p class="field-hint">Lets them into Plans: they can create an account (a passkey is quickest) and are emailed how. Only administrators can invite. Everyone's plans and places are completely private to them, and you can't see anyone else's. Adding someone you removed restores them.</p>
-      <div id="add-user"></div>
+      <h2>Add and remove people</h2>
+      <p class="field-hint">Letting someone in, removing them and bringing them back, and choosing which apps each person can use, are all done on the dashboard's Users page, for every app at once. This page lists who has an account in Plans, and is where a removed person's data can be deleted for good. Everyone's plans and places are completely private to them, and you can't see anyone else's.</p>
+      {% if dashboard_users_url %}
+      <p><a class="secondary-btn" href="{{ dashboard_users_url }}" data-btn-icon="users">Open the dashboard's Users page</a></p>
+      {% endif %}
     </section>
 
     <section class="section">
       <h2>People with access</h2>
-      <p class="field-hint">Removing someone only stops them using Plans. What they own stays private and untouched until you delete it, and restoring them puts everything back.</p>
+      <p class="field-hint">Removing someone (on the dashboard) only stops them using Plans. What they own stays private and untouched until you delete it here, and restoring them puts everything back.</p>
       <div id="active-users" class="request-list"></div>
     </section>
 
     <section id="removed-section" class="section hidden">
       <h2>Removed</h2>
-      <p class="field-hint">These people can't sign in to Plans. Deleting their data erases every plan and place they own and can't be undone; their email stays here, removed.</p>
+      <p class="field-hint">These people were removed on the dashboard and can't sign in to Plans; restore one there to bring them back. Deleting their data erases every plan and place they own and can't be undone; their email stays here, removed.</p>
       <div id="removed-users" class="request-list"></div>
     </section>
   </main>
