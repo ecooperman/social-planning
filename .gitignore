@@ -5,3 +5,4 @@ ideas.db
 ideas.db.bak
 .DS_Store
 .pytest_cache/
+.idea/
