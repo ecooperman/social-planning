@@ -572,7 +572,10 @@ function buildPlanDetails(card, plan) {
         });
         Global.showMessage(`Saved "${name}".`, "success");
         allPlans = allPlans.map((p) => (p.id === updated.id ? updated : p));
-        card.replaceWith(planCardElement(updated, { expanded: true }));
+        // Closed again, so it's plain the save went through.
+        const saved = planCardElement(updated);
+        card.replaceWith(saved);
+        if (Global.showSaved) Global.showSaved(saved);
       } catch (err) {
         Global.showMessage(err.message, "error");
       }
