@@ -6,6 +6,7 @@ function currentNavActive() {
   const path = window.location.pathname;
   if (path === "/settings.html") return "settings";
   if (path === "/users.html") return "users";
+  if (path === "/link-labels.html") return "link-labels";
   return "plans";
 }
 
@@ -17,6 +18,7 @@ function buildPlansNav(me) {
   const items = [
     { href: "/", icon: "list", label: "Plans", active: active === "plans" },
     { href: "/settings.html", icon: "settings", label: "Settings", active: active === "settings" },
+    { href: "/link-labels.html", icon: "sliders", label: "Link labels", active: active === "link-labels" },
   ];
   if (me && me.is_admin) items.push({ href: "/users.html", icon: "users", label: "Users", active: active === "users" });
   items.push({ icon: "refresh", label: "Refresh", onclick: () => location.reload() });

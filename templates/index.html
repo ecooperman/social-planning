@@ -4,6 +4,8 @@
   {% include "shared_head.html" %}
   <title>Social Planning</title>
   <link rel="stylesheet" href="{{ asset('style.css') }}" />
+  <!-- Drag a plan's links into order; the same pinned CDN build the lists app uses. -->
+  <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.2/Sortable.min.js"></script>
 
   <!-- Home screen / installed-app support -->
   <link rel="manifest" href="manifest.json" />
@@ -35,8 +37,8 @@
       </div>
       <div class="field-row">
         <div class="field">
-          <label for="new-url">URL</label>
-          <input id="new-url" name="url" type="url" placeholder="https://instagram.com/p/..." />
+          <label for="new-url">Link</label>
+          <input id="new-url" name="url" type="url" placeholder="https://instagram.com/p/..." title="More links, each with a label (Info, Tickets...), can be added on the plan once it's saved" />
         </div>
         <div class="field">
           <label for="new-date">Date</label>

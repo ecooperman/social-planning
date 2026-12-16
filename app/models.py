@@ -140,7 +140,6 @@ class Plan(Base, owned.OwnedMixin):
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
     description = Column(String, nullable=True)
-    url = Column(String, nullable=True)
     event_date = Column(DateTime, nullable=True)
     location_id = Column(Integer, ForeignKey("locations.id"), nullable=True, index=True)
     # True for plans created by a bulk import (the web-capture extension's
@@ -171,6 +170,45 @@ class Plan(Base, owned.OwnedMixin):
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 
     location = relationship("Location")
+    # The plan's links in the order they were arranged (an info page, a reservations page...); the first is the
+    # primary one: what gets previewed and shown on the collapsed row. The same feature as the lists app's item links.
+    links = relationship("PlanLink", back_populates="plan", cascade="all, delete-orphan", order_by="PlanLink.position, PlanLink.id")
+
+    @property
+    def url(self):
+        """The primary link's address (the first one), for the preview fetch, the Instagram import's "already
+        imported?" check, and anything that still wants a single URL (trip-planning reads it)."""
+        return self.links[0].url if self.links else None
+
+
+class PlanLink(Base, owned.OwnedMixin):
+    """One link on a plan: an address plus an optional label saying what it is ("Info", "Tickets"). The label is plain
+    text copied onto the link - not a pointer into the person's label list (see LinkLabel) - so renaming or deleting
+    a label later leaves the link as it was."""
+
+    __tablename__ = "plan_links"
+
+    id = Column(Integer, primary_key=True)
+    plan_id = Column(Integer, ForeignKey("plans.id"), nullable=False, index=True)
+    label = Column(String, nullable=True)
+    url = Column(String, nullable=False)
+    # Order within the plan, 0 first.
+    position = Column(Integer, nullable=False, default=0, server_default="0")
+
+    plan = relationship("Plan", back_populates="links")
+
+
+class LinkLabel(Base, owned.OwnedMixin):
+    """A label a person keeps in their own list of link labels (the dropdown on a plan's links). Private to them:
+    picking one copies its text onto the link. Names are unique per person, case-insensitively (see
+    crud.link_label_name_taken)."""
+
+    __tablename__ = "link_labels"
+    __table_args__ = (UniqueConstraint("owner_id", "name", name="uq_link_labels_owner_id_name"),)
+
+    id = Column(Integer, primary_key=True)
+    name = Column(String, nullable=False)
+    sort_order = Column(Integer, nullable=False, default=0, server_default="0")
 
 
 # Tell the dashboard when someone's access to this app changes (shared_python.access_events), so every menu's list of apps follows.

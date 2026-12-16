@@ -24,7 +24,7 @@ ADMIN = "owner@example.com"
 BOB_MARK = "SECRET-BOB-PLAN-XYZ"
 BOB_PLACE = "Bobtown-Secret-Place"
 TOKEN = "plans-service-secret"
-OWNED_TABLES = (models.Country, models.Region, models.City, models.Location, models.Plan)
+OWNED_TABLES = (models.Country, models.Region, models.City, models.Location, models.Plan, models.PlanLink, models.LinkLabel)
 
 
 @pytest.fixture(scope="module")
@@ -72,13 +72,16 @@ def fill_bobs_data(bob):
     """Everything a person can own, with recognisable names."""
     loc = bob.post("/api/locations", json={"name": BOB_PLACE, "new_country": "Bobland", "new_region": "Bobshire", "new_city": "Bobtown"})
     assert loc.status_code == 200, loc.text
-    plan = bob.post("/api/plans", json={"name": BOB_MARK, "location_id": loc.json()["id"], "description": "private", "url": "https://example.com/b"})
+    label = bob.post("/api/link-labels", json={"name": "Bobtown-Secret-Label"})
+    assert label.status_code == 200, label.text
+    plan = bob.post("/api/plans", json={"name": BOB_MARK, "location_id": loc.json()["id"], "description": "private",
+                                         "links": [{"url": "https://example.com/b"}, {"label": "Bobtown-Secret-Label", "url": "https://example.com/bobtown"}]})
     assert plan.status_code == 200, plan.text
     return snapshot(bob)
 
 
 def snapshot(who):
-    return {name: who.get(f"/api/{name}").json() for name in ("countries", "regions", "cities", "locations", "plans")}
+    return {name: who.get(f"/api/{name}").json() for name in ("countries", "regions", "cities", "locations", "plans", "link-labels")}
 
 
 def every_route():
@@ -198,6 +201,7 @@ def test_another_person_can_neither_read_nor_change_nor_delete_anything_through_
     ids = {
         "plan_id": before["plans"][0]["id"], "location_id": before["locations"][0]["id"], "country_id": before["countries"][0]["id"],
         "region_id": before["regions"][0]["id"], "city_id": before["cities"][0]["id"], "user_id": people["bob"],
+        "label_id": before["link-labels"][0]["id"],
     }
     tried, leaked = 0, []
     for method, shown in every_route():
@@ -215,7 +219,11 @@ def test_another_person_can_neither_read_nor_change_nor_delete_anything_through_
             leaked.append((method, shown, "an id route answered"))
     assert tried > 15 and not leaked, leaked
     assert snapshot(bob) == before  # not a name, a link or a row changed
-    assert snapshot(carol) == {k: [] for k in before}  # and nothing was created for Carol by those calls either
+    carols = snapshot(carol)
+    # Adding a link label points at nothing of Bob's, so that one call made Carol a label of her own; nothing else was
+    # created for her by those calls.
+    assert [label["name"] for label in carols.pop("link-labels")] == ["HIJACKED"]
+    assert carols == {k: [] for k in before if k != "link-labels"}
 
 
 def test_pointing_ones_own_data_at_someone_elses_is_refused(person, people):
@@ -345,6 +353,7 @@ def test_deleting_a_removed_persons_data_deletes_exactly_theirs(person, people):
     admin.patch(f"/api/users/{people['bob']}", json={"status": "removed"})
     deleted = admin.delete(f"/api/users/{people['bob']}/data").json()["deleted"]
     assert deleted["plans"] == 1 and deleted["locations"] == 1 and deleted["countries"] == 1
+    assert deleted["plan_links"] == 2 and deleted["link_labels"] == 1
     with owned.unscoped():
         from app.database import SessionLocal
 

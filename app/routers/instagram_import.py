@@ -116,7 +116,7 @@ def import_from_instagram(request: schemas.InstagramImportRequest, db: Session =
                 schemas.PlanCreate(
                     name=place.name,
                     description=place.notes.strip() or None,
-                    url=permalink,
+                    links=[schemas.PlanLinkIn(url=permalink)],
                     location_id=request.location_id,
                 ),
                 imported=True,

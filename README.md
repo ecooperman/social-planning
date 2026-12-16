@@ -1,9 +1,10 @@
 # Social Planning
 
 A small local app for keeping a running list of plans - things to do and
-places to go - with a name, description, a source URL (e.g. an Instagram or
-Facebook post), a date the plan might happen on, and a location picked from
-a managed list (Settings page). These were called "ideas" until the
+places to go - with a name, description, any number of labelled links (e.g. an
+Instagram post, an info page, a reservations page), a date the plan might happen
+on, and a location picked from a managed list (Settings page, or "Add new
+location..." in any location dropdown). These were called "ideas" until the
 `a3c9e1f4b2d7` migration renamed the table; the SQLite file is still
 `ideas.db`.
 
@@ -35,14 +36,23 @@ richer without touching the API.
 
 Endpoints:
 
-- `GET /api/plans` - list all plans
-- `POST /api/plans` - create a plan (`name` is the only required field)
+- `GET /api/plans` - list all plans. Each has `links` (`[{label, url}]`, in
+  order) and a read-only `url`, the first link's address (what trip-planning reads)
+- `POST /api/plans` - create a plan (`name` is the only required field); `links`
+  sets its links, and the older single `url` is still accepted as the first one
 - `GET /api/plans/{id}` - fetch one plan
 - `PATCH /api/plans/{id}` - update any subset of fields, including
-  `event_date` and `location_id` (send `null` to clear either)
+  `event_date` and `location_id` (send `null` to clear either), and `links`: the
+  whole set in order, replacing what the plan has (`[]` clears them). Only http(s)
+  addresses, at most 20. A different first link clears the scraped preview
 - `DELETE /api/plans/{id}` - delete a plan
-- `POST /api/plans/{id}/scrape` - (re-)run the scraper for the plan's URL and
-  persist the result onto the plan
+- `POST /api/plans/{id}/scrape` - (re-)run the scraper for the plan's first
+  link and persist the result onto the plan
+- `GET /api/link-labels`, `POST`, `PATCH /{id}`, `DELETE /{id}`, `POST /reorder`
+  - the person's own list of link labels (Info, Tickets...), the choices in each
+  link's dropdown and the Link Labels page. Unique ignoring case (409). A link
+  keeps its own copy of the label's text, so renaming or deleting a label leaves
+  links alone. The same feature as the lists app's links
 - `GET /api/locations` - list locations, alphabetically
 - `POST /api/locations` / `PATCH /api/locations/{id}` - create or rename one
   (names are unique ignoring case - 409 on a clash)

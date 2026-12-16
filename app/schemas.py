@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import List, Literal, Optional
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from .models import ScrapeStatus
 
@@ -103,22 +103,68 @@ class PlaceDetails(BaseModel):
     longitude: Optional[float] = None
 
 
+MAX_LINKS_PER_PLAN = 20
+NOT_A_WEB_ADDRESS = "A link must be a web address starting with http:// or https://"
+
+
+def _web_address(value: str) -> str:
+    value = value.strip()
+    # Only web pages: these end up as clickable addresses, so javascript: and the like are refused outright.
+    if not value.lower().startswith(("http://", "https://")) or len(value) <= len("https://"):
+        raise ValueError(NOT_A_WEB_ADDRESS)
+    return value
+
+
+class PlanLinkIn(BaseModel):
+    """A link as it is sent: what it is (optional) and where it goes."""
+
+    label: Optional[str] = Field(default=None, max_length=40)
+    url: str = Field(max_length=2000)
+
+    @field_validator("label")
+    @classmethod
+    def _clean_label(cls, value):
+        value = (value or "").strip()
+        return value or None
+
+    @field_validator("url")
+    @classmethod
+    def _web_address_only(cls, value):
+        return _web_address(value)
+
+
+class PlanLink(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    label: Optional[str] = None
+    url: str
+
+
 class PlanBase(BaseModel):
     name: str
     description: Optional[str] = None
-    url: Optional[str] = None
     event_date: Optional[datetime] = None
     location_id: Optional[int] = None
 
 
 class PlanCreate(PlanBase):
-    pass
+    links: List[PlanLinkIn] = Field(default_factory=list, max_length=MAX_LINKS_PER_PLAN)
+    # The older single address: still accepted, and becomes the first (unlabelled) link when `links` is empty.
+    url: Optional[str] = Field(default=None, max_length=2000)
+
+    @field_validator("url")
+    @classmethod
+    def _url_web_address_only(cls, value):
+        value = (value or "").strip()
+        return _web_address(value) if value else None
 
 
 class PlanUpdate(BaseModel):
     name: Optional[str] = None
     description: Optional[str] = None
-    url: Optional[str] = None
+    # The whole set of links, in order: sending it replaces what the plan has (an empty list clears them); leaving it
+    # out changes nothing.
+    links: Optional[List[PlanLinkIn]] = Field(default=None, max_length=MAX_LINKS_PER_PLAN)
     event_date: Optional[datetime] = None
     location_id: Optional[int] = None
 
@@ -127,6 +173,9 @@ class Plan(PlanBase):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+    links: List[PlanLink] = []
+    # The first link's address (null if there are none): what older callers knew as the plan's one url. Read-only.
+    url: Optional[str] = None
     location: Optional[Location] = None
     imported: bool = False
     caption: Optional[str] = None
@@ -210,3 +259,28 @@ class UserAdd(BaseModel):
 
 class UserStatus(BaseModel):
     status: Literal["active", "removed"]
+
+
+# ---------------------------------------------------------------------------
+# Link labels: a person's own choices for labelling a plan's links
+# ---------------------------------------------------------------------------
+
+
+class LinkLabelCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=40)
+
+
+class LinkLabelUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=1, max_length=40)
+
+
+class LinkLabel(LinkLabelCreate):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    sort_order: int
+
+
+class LinkLabelReorderRequest(BaseModel):
+    # The full new order as label ids; the server resequences everyone.
+    ordered_ids: List[int]

@@ -6,7 +6,7 @@ from shared_python import accounts_gate, feedback_relay, oidc_login, pages
 
 from . import access, places, schemas
 from .config import SHARED_ASSETS_BASE
-from .routers import geo, instagram_import, locations, plans, stats, trips_link, users
+from .routers import geo, instagram_import, link_labels, locations, plans, stats, trips_link, users
 
 # Schema is owned by Alembic migrations (see migrations/) - run
 # `alembic upgrade head` before starting the app rather than relying on
@@ -47,10 +47,12 @@ def _render(name: str):
 app.get("/", response_class=HTMLResponse)(_render("index.html"))
 app.get("/settings.html", response_class=HTMLResponse)(_render("settings.html"))
 app.get("/users.html", response_class=HTMLResponse)(_render("users.html"))
+app.get("/link-labels.html", response_class=HTMLResponse)(_render("link-labels.html"))
 
 
 app.include_router(plans.router)
 app.include_router(locations.router)
+app.include_router(link_labels.router)
 app.include_router(geo.router)
 app.include_router(trips_link.router)
 app.include_router(instagram_import.router)
