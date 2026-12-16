@@ -73,6 +73,31 @@ let allPlans = [];
 const filters = { location: new Set(), source: new Set(), trips: new Set(), check: new Set(), search: "" };
 const NO_LOCATION = "none";
 
+// The location filter is remembered in this browser (only this browser, not
+// the account), so the page opens on the same place(s) next time. Storage
+// can be blocked or cleared (private windows): then it just isn't remembered.
+const LOCATION_FILTER_KEY = "plans-location-filter";
+
+function loadSavedLocationFilter() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(LOCATION_FILTER_KEY) || "[]");
+    if (Array.isArray(saved)) filters.location = new Set(saved.map(String));
+  } catch {
+    // unreadable or blocked: start with all locations
+  }
+}
+
+function saveLocationFilter() {
+  try {
+    if (filters.location.size) localStorage.setItem(LOCATION_FILTER_KEY, JSON.stringify([...filters.location]));
+    else localStorage.removeItem(LOCATION_FILTER_KEY);
+  } catch {
+    // blocked: not remembered this time
+  }
+}
+
+loadSavedLocationFilter();
+
 function onTrip(plan) {
   return linksForPlan(plan.id).some((link) => link.trip_id);
 }
@@ -167,13 +192,15 @@ function filterMultiSelect(mountId, key, options, placeholder) {
   // no plan uses any more) so it can't silently hide everything.
   const valid = new Set(options.map((o) => String(o.value)));
   filters[key] = new Set([...filters[key]].filter((v) => valid.has(v)));
+  if (key === "location") saveLocationFilter(); // forget a remembered location no plan uses any more
   mount.appendChild(
     Global.buildMultiSelect({
       options,
       selected: [...filters[key]],
       placeholder,
       onChange: (selected) => {
-        filters[key] = new Set(selected);
+        filters[key] = new Set(selected.map(String));
+        if (key === "location") saveLocationFilter();
         renderPlans();
       },
     })
