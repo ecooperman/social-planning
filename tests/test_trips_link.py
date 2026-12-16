@@ -69,13 +69,13 @@ def test_no_token_means_no_header(client, monkeypatch):
     assert "headers" not in seen[0][2]
 
 
-def test_an_unreachable_trips_app_is_a_502(client, monkeypatch):
+def test_an_unreachable_trips_app_is_a_503(client, monkeypatch):
     def down(*a, **k):
         raise requests.ConnectionError("refused")
 
     monkeypatch.setattr(requests, "request", down)
     resp = client.get("/api/trips-link/trips")
-    assert resp.status_code == 502
+    assert resp.status_code == 503
     assert "Couldn't reach the trips app" in resp.json()["detail"]
 
 
@@ -86,10 +86,10 @@ def test_a_4xx_from_trips_is_passed_through(client, monkeypatch):
     assert resp.json()["detail"] == "Trip not found"
 
 
-def test_a_5xx_or_unreadable_error_is_a_502(client, monkeypatch):
+def test_a_5xx_or_unreadable_error_is_a_503(client, monkeypatch):
     _fake(monkeypatch, _Resp({"detail": "boom"}, status=500))
-    assert client.get("/api/trips-link/trips").status_code == 502
+    assert client.get("/api/trips-link/trips").status_code == 503
     _fake(monkeypatch, _Resp(None, status=503))
     resp = client.get("/api/trips-link/trips")
-    assert resp.status_code == 502
+    assert resp.status_code == 503
     assert "503" in resp.json()["detail"]

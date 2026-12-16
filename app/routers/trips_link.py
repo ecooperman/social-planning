@@ -22,10 +22,12 @@ router = APIRouter(prefix="/api/trips-link", tags=["trips-link"], dependencies=[
 def _trips_request(method: str, path: str, **kwargs):
     if TRIPS_SERVICE_TOKEN:
         kwargs["headers"] = {**kwargs.get("headers", {}), "X-Service-Token": TRIPS_SERVICE_TOKEN}
+    # 503, not 502, for the trips app failing: Cloudflare swaps a 502's body for its own error page, which would
+    # hide the reason from the page.
     try:
-        resp = requests.request(method, f"{TRIPS_API_BASE}{path}", timeout=10, **kwargs)
+        resp = requests.request(method, f"{TRIPS_API_BASE}{path}", timeout=20, **kwargs)
     except requests.RequestException as exc:
-        raise HTTPException(status_code=502, detail=f"Couldn't reach the trips app: {exc}")
+        raise HTTPException(status_code=503, detail=f"Couldn't reach the trips app: {exc}")
     if not resp.ok:
         try:
             detail = resp.json().get("detail")
@@ -33,7 +35,7 @@ def _trips_request(method: str, path: str, **kwargs):
             detail = None
         # Pass a 4xx through (e.g. "Trip not found") - it's the caller's
         # mistake, not the trips app being down.
-        status = resp.status_code if 400 <= resp.status_code < 500 else 502
+        status = resp.status_code if 400 <= resp.status_code < 500 else 503
         raise HTTPException(status_code=status, detail=detail or f"Trips app returned {resp.status_code}")
     return resp.json()
 
