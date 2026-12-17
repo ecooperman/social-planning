@@ -153,7 +153,7 @@ and image out of a URL:
 - `registry.py` - picks the first strategy whose `matches()` returns true
   for a given URL
 - `service.py` - orchestrates a scrape and persists the outcome (success,
-  failed, or unsupported) onto the idea via `crud.save_scrape_result`
+  failed, or unsupported) onto the plan via `crud.save_scrape_result`
 
 Adding support for another site later is just a new `ScraperStrategy`
 subclass registered in `registry.py`.
@@ -198,21 +198,20 @@ upgrade head`, and restarts the service. Needs these repo secrets set once
 
 ## Notes
 
-- Only `name` is required on an idea - everything else (description, URL,
-  date) is optional and can be filled in later.
-- Ideas are collapsed-by-default accordion cards - the same pattern as the
-  jobs admin page in time-management (`jobs.html`/`jobs.js`): a single-line
-  summary (title, source domain, date) that expands in place into the full
-  edit form, rather than a separate view/edit mode or a modal. This keeps a
-  long list scannable while still making every field editable.
-- "Add Idea" is a toggle button that reveals an inline add form (again
-  mirroring the jobs admin page's "+ Add New Job Opportunity"), not a modal.
-- The "Fetch preview" button only appears when an idea has a URL, and calls
-  `POST /api/ideas/{id}/scrape`. It can be re-run any time (e.g. after a
-  transient failure) via "Re-fetch preview", and lives inside the expanded
-  card alongside the scraped preview (if any).
+- Only `name` is required on a plan - everything else (description, links,
+  date, location) is optional and can be filled in later.
+- Plans are collapsed-by-default accordion cards: a single-line summary
+  (title, source domain, date) that expands in place into the full edit form,
+  rather than a separate view/edit mode or a modal. Save closes the card again
+  and shows a "Saved" message at the top of the window, so it is plain the save
+  went through.
+- "Add Plan" is a toggle button that reveals an inline add form, not a modal.
+- The "Fetch preview" button only appears when a plan has a link, and calls
+  `POST /api/plans/{id}/scrape` on its first link. It can be re-run any time
+  (e.g. after a transient failure) via "Re-fetch preview", and lives inside the
+  expanded card alongside the scraped preview (if any).
 
 ## To do
 
 The running to-do list for all projects is `../TODO.md` (in the personal-projects
-folder, one level up; not in git).
+folder, one level up; in that folder's own private notes repo).
