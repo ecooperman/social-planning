@@ -26,7 +26,7 @@ def test_lookup_is_available_with_a_key(client, monkeypatch):
 
 def test_calls_without_a_key_fail_clearly(client):
     resp = client.get("/api/locations/lookup?q=paris")
-    assert resp.status_code == 502
+    assert resp.status_code == 503
     assert "GOOGLE_MAPS_API_KEY" in resp.json()["detail"]
 
 
@@ -48,15 +48,15 @@ def test_autocomplete_keeps_only_place_predictions(client, monkeypatch):
     assert calls[0][2]["json"] == {"input": "paris"}
 
 
-def test_a_google_failure_is_a_502(client, monkeypatch):
+def test_a_google_failure_is_a_503(client, monkeypatch):
     def fail(method, url, **kwargs):
         raise places.PlacesError("Google lookup failed: quota")
 
     monkeypatch.setattr(places, "_request", fail)
     resp = client.get("/api/locations/lookup?q=x")
-    assert resp.status_code == 502
+    assert resp.status_code == 503
     assert "quota" in resp.json()["detail"]
-    assert client.get("/api/locations/lookup/p1").status_code == 502
+    assert client.get("/api/locations/lookup/p1").status_code == 503
 
 
 def _details(display, city, region_long, region_short, country_long, country_short):

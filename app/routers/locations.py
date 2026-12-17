@@ -42,7 +42,7 @@ def lookup(q: str):
     try:
         return places.autocomplete(q.strip())
     except places.PlacesError as err:
-        raise HTTPException(status_code=502, detail=str(err))
+        raise HTTPException(status_code=503, detail=str(err))
 
 
 @router.get("/lookup/{place_id}", response_model=schemas.PlaceDetails, dependencies=[Depends(accounts_gate.require_admin)])
@@ -50,7 +50,7 @@ def lookup_details(place_id: str, db: Session = Depends(get_db)):
     try:
         details = places.details(place_id)
     except places.PlacesError as err:
-        raise HTTPException(status_code=502, detail=str(err))
+        raise HTTPException(status_code=503, detail=str(err))
     # Point the form at records that already exist, so a lookup reuses
     # "United States" rather than offering to create it again.
     country = crud.find_country(db, details.country) if details.country else None
